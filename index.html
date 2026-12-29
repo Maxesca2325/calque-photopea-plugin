@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calque Affiches pour Photopea</title>
+<style>
+:root{
+  --bg:#14161a; --surface:#1c1f24; --line:#2a2e35;
+  --text:#f2f3f5; --muted:#9aa1ab; --accent:#ffb224; --on-accent:#1a1405;
+  --radius:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.45;padding:16px 16px 24px}
+h1{font-size:19px;font-weight:700;letter-spacing:-.01em}
+.version{color:var(--muted);font-size:12px;font-weight:400;margin-left:6px}
+.intro{color:var(--muted);font-size:13px;margin:4px 0 16px}
+h2{font-size:13px;font-weight:600;color:var(--muted);margin:20px 0 8px}
+.row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;border-top:1px solid var(--line);color:var(--text);padding:11px 2px;cursor:pointer;font:inherit;min-height:48px}
+.row:last-of-type{border-bottom:1px solid var(--line)}
+.row .grow{flex:1}
+.row .sub{display:block;color:var(--muted);font-size:12px}
+.row[aria-checked="true"] .name{color:var(--accent);font-weight:700}
+.row .mark{width:16px;height:16px;border:1.5px solid var(--muted);border-radius:50%;flex:none}
+.row[aria-checked="true"] .mark{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 3px var(--bg)}
+.swatch{width:34px;height:34px;border-radius:4px;flex:none;border:1px solid var(--line)}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+input[type="text"],textarea{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);color:var(--text);font:inherit;padding:11px 12px;min-height:48px}
+textarea{resize:vertical;min-height:64px}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.colors{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.dot{width:34px;height:34px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.dot[aria-checked="true"]{border-color:var(--text)}
+input[type="color"]{width:44px;height:44px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);padding:4px;cursor:pointer}
+#previewWrap{margin-top:8px;display:flex;justify-content:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+#preview{position:relative;overflow:hidden;flex:none}
+#preview .p-shape{position:absolute}
+#preview .p-text{position:absolute;overflow:hidden;word-break:break-word}
+#create{width:100%;margin-top:20px;background:var(--accent);color:var(--on-accent);border:0;border-radius:var(--radius);font:inherit;font-weight:700;font-size:16px;padding:15px;min-height:54px;cursor:pointer}
+#create:active{opacity:.85}
+#create:disabled{opacity:.45;cursor:default}
+#copy{width:100%;margin-top:10px;background:transparent;color:var(--text);border:1px solid var(--line);border-radius:var(--radius);font:inherit;padding:12px;min-height:48px;cursor:pointer}
+#status{margin-top:12px;font-size:13px;color:var(--muted);min-height:20px}
+#status.ok{color:var(--accent)}
+#progress{display:none;margin-top:14px;list-style:none}
+#progress li{display:flex;align-items:center;gap:10px;padding:8px 2px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);min-height:40px}
+#progress li:last-child{border-bottom:1px solid var(--line)}
+#progress .etat{margin-left:auto;font-size:12px;color:var(--muted)}
+#progress li.actif{color:var(--text);font-weight:600}
+#progress li.actif .etat{color:var(--accent)}
+#progress li.fait{color:var(--text)}
+#progress li.fait .etat{color:var(--accent);font-weight:700}
+#progress li.echec{color:#ff7a6b}
+#progress li.echec .etat{color:#ff7a6b}
+#fallback{display:none;margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;font-size:13px;color:var(--muted)}
+#fallback strong{color:var(--text)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<h1>Calque Affiches<span class="version">v2.0</span></h1>
+<p class="intro">Choisis un modèle, écris tes textes. Calque construit l'affiche outil par outil, calque par calque, dans Photopea.</p>
+
+<h2>Format</h2>
+<div id="formats" role="radiogroup" aria-label="Format de l'affiche"></div>
+
+<h2>Modèle</h2>
+<div id="templates" role="radiogroup" aria-label="Modèle d'affiche"></div>
+
+<h2>Textes</h2>
+<label for="title">Titre</label>
+<input type="text" id="title" maxlength="60" value="Soirée Lancement">
+<label for="subtitle">Sous-titre</label>
+<textarea id="subtitle" maxlength="140">Électronique et accessoires, prix de lancement toute la semaine</textarea>
+<label for="grand" id="grandLabel">Date en grands chiffres</label>
+<input type="text" id="grand" maxlength="12" value="03 / 01">
+<label for="info" id="infoLabel">Lieu et heure</label>
+<input type="text" id="info" maxlength="80" value="Samedi 18 h, Léogâne, entrée libre">
+
+<h2>Couleur d'accent</h2>
+<div class="colors" id="colors" role="radiogroup" aria-label="Couleur d'accent"></div>
+
+<h2>Aperçu</h2>
+<div id="previewWrap"><div id="preview" aria-hidden="true"></div></div>
+
+<button id="create" type="button">Créer dans Photopea</button>
+<button id="copy" type="button">Copier le script de secours</button>
+<ol id="progress" aria-label="Construction de l'affiche, outil par outil"></ol>
+<p id="status" role="status"></p>
+
+<div id="fallback">
+  <strong>Tu es hors de Photopea.</strong>
+  Ce panneau fonctionne dans Photopea : ouvre photopea.com, menu Fenêtre, Plugins, Ajouter un plugin, puis charge le fichier plugin.json de Calque Affiches.
+  En attendant, tu peux copier le script de secours et le coller dans Photopea, menu Fichier, Script.
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   Calque Affiches v2.0 — modèle Stak dans Photopea.
+   Le panneau tient l'intelligence : modèles, grille, règles Stak.
+   Il appelle les outils de Photopea un par un, calque par calque,
+   comme le MCP de Calque Studio appelle les outils de Stak.
+   Chaque outil envoie son propre ordre et attend l'accusé de
+   réception de Photopea avant de passer au suivant.
+   ============================================================ */
+
+var FORMATS = [
+  { id:"post",  name:"Post Instagram", sub:"1080 x 1080", w:1080, h:1080 },
+  { id:"story", name:"Story",          sub:"1080 x 1920", w:1080, h:1920 },
+  { id:"flyer", name:"Flyer A5",       sub:"1240 x 1754", w:1240, h:1754 }
+];
+var TEMPLATES = [
+  { id:"soiree", name:"Soirée événement", sub:"Sombre, cercle focal, date monumentale",
+    bg:"#0c0e12", text:"#ffffff", muted:"#9aa1ab", accent:"#ffb224", layout:"soiree",
+    grandLabel:"Date en grands chiffres", infoLabel:"Lieu et heure",
+    title:"Soirée Lancement",
+    subtitle:"Électronique et accessoires, prix de lancement toute la semaine",
+    grand:"03 / 01", info:"Samedi 18 h, Léogâne, entrée libre" },
+  { id:"promo", name:"Promo business", sub:"Clair, prix monumental, cercle accent",
+    bg:"#f4f6f8", text:"#14181f", muted:"#5a6470", accent:"#1d4ed8", layout:"promo",
+    grandLabel:"Prix ou remise en grands chiffres", infoLabel:"Condition ou lieu",
+    title:"Soldes de janvier",
+    subtitle:"Sur tous les accessoires, cette semaine seulement",
+    grand:"-30%", info:"À partir de 500 gourdes, Léogâne" },
+  { id:"resto", name:"Restaurant", sub:"Crème éditorial, assiette focale, serif",
+    bg:"#f7f1e6", text:"#23201a", muted:"#6d6455", accent:"#1e3a2f", layout:"resto",
+    grandLabel:"Prix en grands chiffres", infoLabel:"Horaire ou lieu",
+    title:"Menu du jour",
+    subtitle:"Griot, riz collé, banane pesée, jus naturel",
+    grand:"750", info:"Plat complet, gourdes, midi et soir" },
+  { id:"concert", name:"Concert et église", sub:"Bleu nuit, cercle central, grande date",
+    bg:"#0f1c2e", text:"#ffffff", muted:"#b9c6d6", accent:"#e8b34b", layout:"concert",
+    grandLabel:"Date en grands chiffres", infoLabel:"Lieu et heure",
+    title:"Concert de louange",
+    subtitle:"Une soirée de chant et de prière en famille",
+    grand:"04 / 01", info:"Dimanche 16 h, entrée libre" }
+];
+var SWATCHES = ["#ffb224","#e0342b","#1d4ed8","#137a4b","#7c3aed","#e8b34b","#111111","#ffffff"];
+var state = { format:"post", template:"soiree", accent:"#ffb224", building:false };
+
+function $(id){ return document.getElementById(id); }
+function format(){ return FORMATS.filter(function(f){return f.id===state.format;})[0]; }
+function template(){ return TEMPLATES.filter(function(t){return t.id===state.template;})[0]; }
+
+/* ---------- Panneau : choix et aperçu ---------- */
+
+function buildRows(containerId, items, currentId, onPick, swatchOf){
+  var box = $(containerId); box.innerHTML = "";
+  items.forEach(function(item){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "row"; b.setAttribute("role","radio");
+    b.setAttribute("aria-checked", item.id === currentId ? "true" : "false");
+    var html = "";
+    if (swatchOf) html += '<span class="swatch" style="background:' + swatchOf(item) + '"></span>';
+    html += '<span class="grow"><span class="name">' + item.name + '</span>' +
+            '<span class="sub">' + item.sub + '</span></span><span class="mark"></span>';
+    b.innerHTML = html;
+    b.addEventListener("click", function(){ onPick(item); });
+    box.appendChild(b);
+  });
+}
+
+function renderPickers(){
+  buildRows("formats", FORMATS, state.format, function(f){ state.format = f.id; renderPickers(); renderPreview(); });
+  buildRows("templates", TEMPLATES, state.template, function(t){
+    state.template = t.id; state.accent = t.accent;
+    $("title").value = t.title; $("subtitle").value = t.subtitle;
+    $("grand").value = t.grand; $("info").value = t.info;
+    $("grandLabel").textContent = t.grandLabel;
+    $("infoLabel").textContent = t.infoLabel;
+    renderPickers(); renderColors(); renderPreview();
+  }, function(t){ return t.bg; });
+}
+
+function renderColors(){
+  var box = $("colors"); box.innerHTML = "";
+  SWATCHES.forEach(function(hex){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "dot"; b.style.background = hex;
+    b.setAttribute("role","radio"); b.setAttribute("aria-label","Couleur " + hex);
+    b.setAttribute("aria-checked", state.accent.toLowerCase() === hex ? "true" : "false");
+    b.addEventListener("click", function(){ state.accent = hex; renderColors(); renderPreview(); });
+    box.appendChild(b);
+  });
+  var picker = document.createElement("input");
+  picker.type = "color"; picker.value = state.accent;
+  picker.setAttribute("aria-label","Couleur personnalisée");
+  picker.addEventListener("input", function(){ state.accent = picker.value; renderPreview(); });
+  picker.addEventListener("change", renderColors);
+  box.appendChild(picker);
+}
+
+/* ---------- Direction artistique : grille et modèles ----------
+   Une idée focale, espace négatif généreux, deux ou trois
+   couleurs, hiérarchie nette, marge gauche stricte, titre
+   monumental, une seule couleur d'accent, grands chiffres. */
+
+function layoutBoxes(f, t){
+  var W = f.w, H = f.h, m = Math.round(W * 0.083); /* marge suisse constante */
+  var tall = H / W > 1.25;
+  var titleSize = Math.round(W * 0.125);
+  var grandSize = Math.round(W * 0.155);
+  var subSize = Math.round(W * 0.038), infoSize = Math.round(W * 0.042);
+  var topY = Math.round(H * (tall ? 0.16 : 0.24));
+  var grandY = Math.round(H * (tall ? 0.72 : 0.68));
+  var infoY = Math.round(H * (tall ? 0.90 : 0.88));
+
+  if (t.layout === "soiree") return {
+    shapes:[{ type:"circle", name:"Cercle focal",
+      cx:Math.round(W*1.02), cy:Math.round(H*(tall?0.30:0.34)), r:Math.round(W*0.42), c:"accent" }],
+    texts:[
+      { name:"Titre", field:"title", x:m, y:topY, w:Math.round(W*0.82),
+        size:titleSize, align:"left", color:"text", bold:true },
+      { name:"Sous-titre", field:"subtitle", x:m, y:topY + Math.round(titleSize*2.35),
+        w:Math.round(W*0.68), size:subSize, align:"left", color:"muted" },
+      { name:"Date", field:"grand", x:m, y:grandY, w:Math.round(W*0.84),
+        size:grandSize, align:"left", color:"accent", bold:true },
+      { name:"Informations", field:"info", x:m, y:infoY, w:W-2*m,
+        size:infoSize, align:"left", color:"text", bold:true }
+    ]};
+  if (t.layout === "promo") return {
+    shapes:[{ type:"circle", name:"Cercle focal",
+      cx:Math.round(W*1.04), cy:Math.round(H*(tall?0.14:0.16)), r:Math.round(W*0.34), c:"accent" }],
+    texts:[
+      { name:"Titre", field:"title", x:m, y:topY, w:Math.round(W*0.80),
+        size:Math.round(titleSize*0.92), align:"left", color:"text", bold:true },
+      { name:"Sous-titre", field:"subtitle", x:m, y:topY + Math.round(titleSize*2.15),
+        w:Math.round(W*0.66), size:subSize, align:"left", color:"muted" },
+      { name:"Prix", field:"grand", x:m, y:grandY, w:Math.round(W*0.86),
+        size:Math.round(grandSize*1.1), align:"left", color:"accent", bold:true },
+      { name:"Informations", field:"info", x:m, y:infoY, w:W-2*m,
+        size:infoSize, align:"left", color:"text", bold:true }
+    ]};
+  if (t.layout === "resto") return {
+    shapes:[{ type:"circle", name:"Assiette",
+      cx:Math.round(W*0.88), cy:Math.round(H*(tall?0.34:0.40)), r:Math.round(W*0.30), c:"accent" }],
+    texts:[
+      { name:"Titre", field:"title", x:m, y:topY, w:Math.round(W*0.78),
+        size:Math.round(titleSize*0.95), align:"left", color:"text", serif:true },
+      { name:"Sous-titre", field:"subtitle", x:m, y:topY + Math.round(titleSize*2.2),
+        w:Math.round(W*0.62), size:subSize, align:"left", color:"muted" },
+      { name:"Prix", field:"grand", x:m, y:grandY, w:Math.round(W*0.70),
+        size:grandSize, align:"left", color:"accent", serif:true },
+      { name:"Informations", field:"info", x:m, y:infoY, w:W-2*m,
+        size:infoSize, align:"left", color:"text", bold:true }
+    ]};
+  return { /* concert : cercle central, composition centrée assumée */
+    shapes:[{ type:"circle", name:"Cercle focal",
+      cx:Math.round(W*0.5), cy:Math.round(H*(tall?0.34:0.38)), r:Math.round(W*0.34), c:"accent" }],
+    texts:[
+      { name:"Titre", field:"title", x:m, y:Math.round(H*(tall?0.26:0.30)), w:W-2*m,
+        size:Math.round(titleSize*0.95), align:"center", color:"onAccent", bold:true },
+      { name:"Sous-titre", field:"subtitle", x:Math.round(W*0.16),
+        y:Math.round(H*(tall?0.52:0.58)), w:Math.round(W*0.68),
+        size:subSize, align:"center", color:"muted" },
+      { name:"Date", field:"grand", x:m, y:grandY, w:W-2*m,
+        size:grandSize, align:"center", color:"accent", bold:true },
+      { name:"Informations", field:"info", x:m, y:infoY, w:W-2*m,
+        size:infoSize, align:"center", color:"text", bold:true }
+    ]};
+}
+
+function colorOf(t, key){
+  if (key === "accent") return state.accent;
+  if (key === "onAccent") return luminance(state.accent) > 0.55 ? "#141414" : "#ffffff";
+  return t[key];
+}
+function luminance(hex){
+  var n = parseInt(hex.slice(1), 16);
+  return (0.299*((n>>16)&255) + 0.587*((n>>8)&255) + 0.114*(n&255)) / 255;
+}
+
+function renderPreview(){
+  var f = format(), t = template(), boxes = layoutBoxes(f, t);
+  var scale = 230 / f.w, pw = 230, ph = Math.round(f.h * scale);
+  var p = $("preview");
+  p.style.width = pw + "px"; p.style.height = ph + "px"; p.style.background = t.bg;
+  p.innerHTML = "";
+  boxes.shapes.forEach(function(s){
+    var d = document.createElement("div"); d.className = "p-shape";
+    d.style.left = (s.cx - s.r)*scale + "px"; d.style.top = (s.cy - s.r)*scale + "px";
+    d.style.width = 2*s.r*scale + "px"; d.style.height = 2*s.r*scale + "px";
+    d.style.borderRadius = "50%"; d.style.background = colorOf(t, s.c);
+    p.appendChild(d);
+  });
+  boxes.texts.forEach(function(b){
+    var d = document.createElement("div"); d.className = "p-text";
+    d.textContent = $(b.field).value;
+    d.style.left = b.x*scale + "px"; d.style.top = b.y*scale + "px";
+    d.style.width = b.w*scale + "px";
+    d.style.fontSize = Math.max(8, b.size*scale) + "px"; d.style.lineHeight = "1.05";
+    d.style.textAlign = b.align; d.style.color = colorOf(t, b.color);
+    d.style.fontWeight = b.bold ? "800" : "400";
+    d.style.fontFamily = b.serif ? "Georgia, serif" : "inherit";
+    p.appendChild(d);
+  });
+}
+
+/* ============================================================
+   OUTILS — le vocabulaire que le panneau appelle, un par un.
+   Chaque outil sait : son nom, le libellé montré à l'utilisateur
+   pendant la construction, et l'ordre envoyé à Photopea.
+   Aucun code n'est visible pour l'utilisateur.
+   ============================================================ */
+
+function jsStr(s){ return JSON.stringify(String(s)); }
+
+var OUTILS = {
+
+  creerDocument: function(a){
+    return "var doc = app.documents.add(" + a.w + ", " + a.h + ", 72, " + jsStr(a.nom) + ");" +
+           "app.activeDocument = doc;";
+  },
+
+  poserFond: function(a){
+    return "var doc = app.activeDocument;" +
+      "var l = doc.artLayers.add(); l.name = 'Fond';" +
+      "var c = new SolidColor(); c.rgb.hexValue = " + jsStr(a.hex) + ";" +
+      "doc.selection.selectAll(); doc.selection.fill(c); doc.selection.deselect();";
+  },
+
+  poserCercle: function(a){
+    /* Cercle dessiné en sélection polygonale fine, rempli en aplat.
+       Coupé par le bord du document quand le centre sort du cadre. */
+    return "var doc = app.activeDocument;" +
+      "var l = doc.artLayers.add(); l.name = " + jsStr(a.nom) + ";" +
+      "var c = new SolidColor(); c.rgb.hexValue = " + jsStr(a.hex) + ";" +
+      "var pts = []; var N = 64;" +
+      "for (var i = 0; i < N; i++) { var ang = (i / N) * Math.PI * 2;" +
+      "  pts.push([" + a.cx + " + Math.cos(ang) * " + a.r + ", " +
+                     a.cy + " + Math.sin(ang) * " + a.r + "]); }" +
+      "doc.selection.select(pts); doc.selection.fill(c); doc.selection.deselect();";
+  },
+
+  poserRectangle: function(a){
+    return "var doc = app.activeDocument;" +
+      "var l = doc.artLayers.add(); l.name = " + jsStr(a.nom) + ";" +
+      "var c = new SolidColor(); c.rgb.hexValue = " + jsStr(a.hex) + ";" +
+      "doc.selection.select([[" + a.x + "," + a.y + "],[" + (a.x+a.w) + "," + a.y + "],[" +
+        (a.x+a.w) + "," + (a.y+a.h) + "],[" + a.x + "," + (a.y+a.h) + "]]);" +
+      "doc.selection.fill(c); doc.selection.deselect();";
+  },
+
+  poserTexte: function(a){
+    var fonts = a.serif ? ["Georgia","Georgia-Bold","TimesNewRomanPSMT"]
+      : (a.bold ? ["Arial-BoldMT","Helvetica-Bold","ArialMT"] : ["ArialMT","Helvetica"]);
+    return "var doc = app.activeDocument;" +
+      "var l = doc.artLayers.add(); l.kind = LayerKind.TEXT; l.name = " + jsStr(a.nom) + ";" +
+      "var ti = l.textItem; ti.kind = TextType.PARAGRAPHTEXT;" +
+      "ti.contents = " + jsStr(a.contenu) + ";" +
+      "ti.width = " + a.w + "; ti.height = " + Math.round(a.taille * 3.2) + ";" +
+      "ti.position = [" + a.x + ", " + a.y + "]; ti.size = " + a.taille + ";" +
+      "var c = new SolidColor(); c.rgb.hexValue = " + jsStr(a.hex) + "; ti.color = c;" +
+      "ti.justification = " + (a.align === "center" ? "Justification.CENTER" : "Justification.LEFT") + ";" +
+      "var fonts = " + JSON.stringify(fonts) + ";" +
+      "for (var k = 0; k < fonts.length; k++) { try { ti.font = fonts[k]; break; } catch(e) {} }";
+  },
+
+  aligner: function(a){
+    /* Recale chaque calque texte ferré à gauche sur la marge stricte. */
+    return "var doc = app.activeDocument;" +
+      "var noms = " + JSON.stringify(a.noms) + ";" +
+      "for (var i = 0; i < noms.length; i++) {" +
+      "  try { var l = doc.artLayers.getByName(noms[i]);" +
+      "    var dx = " + a.marge + " - l.bounds[0].value;" +
+      "    if (Math.abs(dx) > 1 && Math.abs(dx) < " + a.marge * 2 + ") l.translate(dx, 0);" +
+      "  } catch(e) {} }";
+  },
+
+  terminer: function(){
+    return "var doc = app.activeDocument;" +
+      "try { doc.activeLayer = doc.artLayers.getByName('Titre'); } catch(e) {}";
+  }
+};
+
+/* ---------- Plan de construction : la suite d'outils ---------- */
+
+function planOutils(){
+  var f = format(), t = template(), boxes = layoutBoxes(f, t);
+  var m = Math.round(f.w * 0.083);
+  var plan = [];
+  plan.push({ outil:"creerDocument", libelle:"Document créé",
+    args:{ w:f.w, h:f.h, nom:"Affiche Calque " + f.name } });
+  plan.push({ outil:"poserFond", libelle:"Fond posé",
+    args:{ hex:t.bg.slice(1) } });
+  boxes.shapes.forEach(function(s){
+    if (s.type === "circle") plan.push({ outil:"poserCercle", libelle:s.name + " posé",
+      args:{ nom:s.name, cx:s.cx, cy:s.cy, r:s.r, hex:colorOf(t, s.c).slice(1) } });
+    else plan.push({ outil:"poserRectangle", libelle:s.name + " posé",
+      args:{ nom:s.name, x:s.x, y:s.y, w:s.w, h:s.h, hex:colorOf(t, s.c).slice(1) } });
+  });
+  var nomsGauche = [];
+  boxes.texts.forEach(function(b){
+    var contenu = $(b.field).value.trim();
+    if (!contenu) return;
+    if (b.align === "left") nomsGauche.push(b.name);
+    plan.push({ outil:"poserTexte", libelle:b.name + " posé",
+      args:{ nom:b.name, contenu:contenu, x:b.x, y:b.y, w:b.w, taille:b.size,
+             align:b.align, hex:colorOf(t, b.color).slice(1),
+             bold:!!b.bold, serif:!!b.serif } });
+  });
+  if (nomsGauche.length) plan.push({ outil:"aligner", libelle:"Alignement sur la marge",
+    args:{ noms:nomsGauche, marge:m } });
+  plan.push({ outil:"terminer", libelle:"Affiche terminée", args:{} });
+  return plan;
+}
+
+function scriptEtape(etape, index){
+  return OUTILS[etape.outil](etape.args) +
+    "\napp.echoToOE('calque-ack:" + index + ":" + etape.outil + "');";
+}
+
+/* Script de secours : le même plan, en un seul bloc à coller. */
+function buildScriptSecours(){
+  return planOutils().map(function(etape, i){ return scriptEtape(etape, i); }).join("\n");
+}
+
+/* ---------- Exécution séquentielle avec accusés ---------- */
+
+var inPhotopea = window.parent !== window;
+if (!inPhotopea) $("fallback").style.display = "block";
+
+var ackEnAttente = null; /* { token, resolve } */
+window.addEventListener("message", function(e){
+  if (typeof e.data === "string" && ackEnAttente && e.data === ackEnAttente.token) {
+    var r = ackEnAttente.resolve; ackEnAttente = null; r(true);
+  }
+});
+
+function envoyerEtape(etape, index){
+  return new Promise(function(resolve){
+    var token = "calque-ack:" + index + ":" + etape.outil;
+    var fini = false;
+    ackEnAttente = { token:token, resolve:function(ok){ if (!fini){ fini = true; resolve(ok); } } };
+    window.parent.postMessage(scriptEtape(etape, index), "*");
+    setTimeout(function(){
+      if (!fini){ fini = true; ackEnAttente = null; resolve(false); }
+    }, 5000);
+  });
+}
+
+function afficherProgression(plan){
+  var ol = $("progress"); ol.innerHTML = ""; ol.style.display = "block";
+  plan.forEach(function(etape){
+    var li = document.createElement("li");
+    li.innerHTML = '<span class="libelle"></span><span class="etat">en attente</span>';
+    li.querySelector(".libelle").textContent = etape.libelle;
+    ol.appendChild(li);
+  });
+  return ol.children;
+}
+
+$("create").addEventListener("click", function(){
+  if (state.building) return;
+  if (!inPhotopea) {
+    $("status").textContent = "Ouvre ce panneau dans Photopea, ou copie le script de secours ci-dessous.";
+    $("status").className = "";
+    return;
+  }
+  var plan = planOutils();
+  var lignes = afficherProgression(plan);
+  state.building = true;
+  $("create").disabled = true;
+  $("status").textContent = "Calque construit l'affiche outil par outil...";
+  $("status").className = "";
+
+  var i = 0;
+  function suivant(){
+    if (i >= plan.length) {
+      state.building = false; $("create").disabled = false;
+      $("status").textContent = "Affiche créée. Chaque élément est un calque modifiable.";
+      $("status").className = "ok";
+      return;
+    }
+    var li = lignes[i];
+    li.className = "actif";
+    li.querySelector(".etat").textContent = "en cours";
+    envoyerEtape(plan[i], i).then(function(ok){
+      if (ok) {
+        li.className = "fait";
+        li.querySelector(".etat").textContent = "posé";
+        i++; suivant();
+      } else {
+        li.className = "echec";
+        li.querySelector(".etat").textContent = "sans réponse";
+        state.building = false; $("create").disabled = false;
+        $("status").textContent = "Photopea n'a pas répondu à l'outil " + plan[i].outil +
+          ". Les calques déjà posés restent modifiables. Réessaie ou utilise le script de secours.";
+        $("status").className = "";
+      }
+    });
+  }
+  suivant();
+});
+
+$("copy").addEventListener("click", function(){
+  var script = buildScriptSecours();
+  function done(){ $("status").textContent = "Script copié. Dans Photopea : Fichier, Script, colle et lance."; $("status").className = "ok"; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(script).then(done, function(){ $("status").textContent = "Copie impossible ici, ouvre le panneau dans Photopea."; });
+  } else {
+    var ta = document.createElement("textarea"); ta.value = script; document.body.appendChild(ta);
+    ta.select(); try { document.execCommand("copy"); done(); } catch(e) { $("status").textContent = "Copie impossible ici."; }
+    document.body.removeChild(ta);
+  }
+});
+
+["title","subtitle","grand","info"].forEach(function(id){
+  $(id).addEventListener("input", renderPreview);
+});
+renderPickers(); renderColors(); renderPreview();
+</script>
+</body>
+</html>
